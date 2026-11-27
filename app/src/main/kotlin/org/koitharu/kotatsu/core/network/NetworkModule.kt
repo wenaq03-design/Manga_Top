@@ -8,7 +8,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.Cache
+import okhttp3.ConnectionPool
 import okhttp3.CookieJar
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.core.network.cookies.AndroidCookieJar
@@ -66,9 +68,15 @@ interface NetworkModule {
 			proxyProvider: ProxyProvider,
 		): OkHttpClient = OkHttpClient.Builder().apply {
 			assertNotInMainThread()
-			connectTimeout(20, TimeUnit.SECONDS)
-			readTimeout(60, TimeUnit.SECONDS)
-			writeTimeout(20, TimeUnit.SECONDS)
+			val fastDispatcher = Dispatcher().apply {
+				maxRequests = 32
+				maxRequestsPerHost = 12
+			}
+			dispatcher(fastDispatcher)
+			connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
+			connectTimeout(12, TimeUnit.SECONDS)
+			readTimeout(30, TimeUnit.SECONDS)
+			writeTimeout(15, TimeUnit.SECONDS)
 			cookieJar(cookieJar)
 			proxySelector(proxyProvider.selector)
 			proxyAuthenticator(proxyProvider.authenticator)
