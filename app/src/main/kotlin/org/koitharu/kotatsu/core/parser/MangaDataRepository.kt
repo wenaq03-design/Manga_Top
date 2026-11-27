@@ -8,6 +8,8 @@ import dagger.Reusable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITES
 import org.koitharu.kotatsu.core.db.TABLE_FAVOURITE_CATEGORIES
@@ -116,38 +118,38 @@ class MangaDataRepository @Inject constructor(
 		} else {
 			null
 		}
-		return db.getMangaDao().find(mangaId)?.toManga(chapters)
+		return db.getMangaDao().find(mangaId)?.toManga(chapters)?.withSanitizedDescription()
 	}
 
 	suspend fun findMangaByPublicUrl(publicUrl: String): Manga? {
-		return db.getMangaDao().findByPublicUrl(publicUrl)?.toManga()
+		return db.getMangaDao().findByPublicUrl(publicUrl)?.toManga()?.withSanitizedDescription()
 	}
 
 	suspend fun resolveIntent(intent: MangaIntent, withChapters: Boolean): Manga? = when {
-		intent.manga != null -> intent.manga.withCachedChaptersIfNeeded(withChapters)
+		intent.manga != null -> intent.manga.withCachedChaptersIfNeeded(withChapters).withSanitizedDescription()
 		intent.mangaId != 0L -> findMangaById(intent.mangaId, withChapters)
-		intent.uri != null -> resolverProvider.get().resolve(intent.uri).withCachedChaptersIfNeeded(withChapters)
+		intent.uri != null -> resolverProvider.get().resolve(intent.uri).withCachedChaptersIfNeeded(withChapters).withSanitizedDescription()
 		else -> null
 	}
 
 	suspend fun storeManga(manga: Manga, replaceExisting: Boolean) {
-		if (!replaceExisting && db.getMangaDao().find(manga.id) != null) {
+		val sanitized = manga.withSanitizedDescription()
+		if (!replaceExisting && db.getMangaDao().find(sanitized.id) != null) {
 			return
 		}
 		db.withTransaction {
-			// avoid storing local manga if remote one is already stored
-			val existing = if (manga.isLocal) {
-				db.getMangaDao().find(manga.id)?.manga
+			val existing = if (sanitized.isLocal) {
+				db.getMangaDao().find(sanitized.id)?.manga
 			} else {
 				null
 			}
-			if (existing == null || existing.source == manga.source.name) {
-				val tags = manga.tags.toEntities()
+			if (existing == null || existing.source == sanitized.source.name) {
+				val tags = sanitized.tags.toEntities()
 				db.getTagsDao().upsert(tags)
-				db.getMangaDao().upsert(manga.toEntity(), tags)
-				if (!manga.isLocal) {
-					manga.chapters?.let { chapters ->
-						db.getChaptersDao().replaceAll(manga.id, chapters.withIndex().toEntities(manga.id))
+				db.getMangaDao().upsert(sanitized.toEntity(), tags)
+				if (!sanitized.isLocal) {
+					sanitized.chapters?.let { chapters ->
+						db.getChaptersDao().replaceAll(sanitized.id, chapters.withIndex().toEntities(sanitized.id))
 					}
 				}
 			}
@@ -205,6 +207,42 @@ class MangaDataRepository @Inject constructor(
 		}
 	} else {
 		this
+	}
+
+	private fun Manga.withSanitizedDescription(): Manga {
+		val raw = description ?: return this
+		val cleaned = cleanProseMirrorJson(raw)
+		return if (cleaned != raw) copy(description = cleaned) else this
+	}
+
+	private fun cleanProseMirrorJson(raw: String): String {
+		val trimmed = raw.trim()
+		if (!trimmed.startsWith("{") || !trimmed.contains("\"type\"")) {
+			return raw
+		}
+		return runCatching {
+			val root = JSONObject(trimmed)
+			val sb = StringBuilder()
+			extractTextNodes(root, sb)
+			sb.toString().trim().ifEmpty { raw }
+		}.getOrDefault(raw)
+	}
+
+	private fun extractTextNodes(node: JSONObject, sb: StringBuilder) {
+		val type = node.optString("type")
+		if (node.has("text")) {
+			sb.append(node.optString("text"))
+		}
+		val content: JSONArray? = node.optJSONArray("content")
+		if (content != null) {
+			for (i in 0 until content.length()) {
+				val child = content.optJSONObject(i) ?: continue
+				extractTextNodes(child, sb)
+			}
+		}
+		if (type == "paragraph" || type == "hardBreak" || type == "heading") {
+			sb.append("\n\n")
+		}
 	}
 
 	private fun MangaPrefsEntity.getColorFilterOrNull(): ReaderColorFilter? {
