@@ -146,6 +146,7 @@ dependencies {
 	implementation libs.material
 	implementation libs.androidx.lifecycle.common.java8
 	implementation libs.androidx.webkit
+	implementation 'androidx.window:window:1.3.0'
 
 	implementation libs.androidx.work.runtime
 	implementation libs.guava
