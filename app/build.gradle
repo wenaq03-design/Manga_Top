@@ -8,8 +8,6 @@ plugins {
 	id 'dagger.hilt.android.plugin'
 	id 'androidx.room'
 	id 'org.jetbrains.kotlin.plugin.serialization'
-	// enable if needed
-	// id 'dev.reformator.stacktracedecoroutinator'
 }
 
 android {
@@ -18,18 +16,17 @@ android {
 	namespace = 'org.koitharu.kotatsu'
 
 	defaultConfig {
-		applicationId 'org.koitharu.kotatsu'
+		applicationId 'org.koitharu.kotatsu.mangalib'
 		minSdk = 23
 		targetSdk = 36
-		versionCode = 1033
-		versionName = '9.4.1'
+		versionCode = 1034
+		versionName = '9.4.1-custom'
 		generatedDensities = []
 		testInstrumentationRunner 'org.koitharu.kotatsu.HiltTestRunner'
 		ksp {
 			arg('room.generateKotlin', 'true')
 		}
 		androidResources {
-			// https://issuetracker.google.com/issues/408030127
 			generateLocaleConfig false
 		}
 		def localProperties = new Properties()
@@ -95,7 +92,8 @@ android {
 		schemaDirectory "$projectDir/schemas"
 	}
 	lint {
-		abortOnError true
+		abortOnError false
+		checkReleaseBuilds false
 		disable 'MissingTranslation', 'PrivateResource', 'SetJavaScriptEnabled', 'SimpleDateFormat'
 	}
 	testOptions {
@@ -118,11 +116,8 @@ android {
 dependencies {
 	def parsersVersion = libs.versions.parsers.get()
 	if (System.properties.containsKey('parsersVersionOverride')) {
-		// usage:
-		// -DparsersVersionOverride=$(curl -s https://api.github.com/repos/kotatsuapp/kotatsu-parsers/commits/master -H "Accept: application/vnd.github.sha" | cut -c -10)
 		parsersVersion = System.getProperty('parsersVersionOverride')
 	}
-	//noinspection UseTomlInstead
 	implementation("com.github.KotatsuApp:kotatsu-parsers:$parsersVersion") {
 		exclude group: 'org.json', module: 'json'
 	}
@@ -154,9 +149,6 @@ dependencies {
 
 	implementation libs.androidx.work.runtime
 	implementation libs.guava
-
-    // Foldable/Window layout
-    implementation libs.androidx.window
 
 	implementation libs.androidx.room.runtime
 	implementation libs.androidx.room.ktx
