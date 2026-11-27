@@ -85,11 +85,11 @@ class FaviconFetcher(
 				)
 			}
 		}
-		var favicons = repository.getFavicons()
+		var favicons = runCatchingCancellable { repository.getFavicons() }.getOrDefault(emptySet())
 		var lastError: Exception? = null
 		while (favicons.isNotEmpty()) {
 			currentCoroutineContext().ensureActive()
-			val icon = favicons.find(sizePx) ?: throwNSEE(lastError)
+			val icon = favicons.find(sizePx) ?: break
 			try {
 				val result = imageLoader.fetch(icon.url, options)
 				if (result != null) {
@@ -103,11 +103,27 @@ class FaviconFetcher(
 				}
 			} catch (e: CloudFlareProtectedException) {
 				throw e
-			} catch (e: IOException) {
+			} catch (e: Exception) {
 				lastError = e
 				favicons -= icon
 			}
 		}
+
+		val domain = runCatching { repository.domain }.getOrNull()
+		if (!domain.isNullOrBlank()) {
+			val fallbackUrl = "https://www.google.com/s2/favicons?domain=$domain&sz=128"
+			val fallbackResult = runCatchingCancellable {
+				imageLoader.fetch(fallbackUrl, options)
+			}.getOrNull()
+			if (fallbackResult != null) {
+				return if (options.diskCachePolicy.writeEnabled) {
+					writeToCache(cacheKey, fallbackResult)
+				} else {
+					fallbackResult
+				}
+			}
+		}
+
 		throwNSEE(lastError)
 	}
 
@@ -173,7 +189,7 @@ class FaviconFetcher(
 
 	private companion object {
 
-		const val FALLBACK_SIZE = 9999 // largest icon
+		const val FALLBACK_SIZE = 9999
 
 		private fun throwNSEE(lastError: Exception?): Nothing {
 			if (lastError != null) {
@@ -189,7 +205,5 @@ class FaviconFetcher(
 			} else {
 				this
 			}
-
 	}
 }
-
