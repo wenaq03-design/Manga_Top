@@ -23,7 +23,6 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import okio.FileSystem
-import okio.IOException
 import okio.Path.Companion.toOkioPath
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.exceptions.CloudFlareProtectedException
@@ -85,28 +84,34 @@ class FaviconFetcher(
 				)
 			}
 		}
-		var favicons = runCatchingCancellable { repository.getFavicons() }.getOrDefault(emptySet())
 		var lastError: Exception? = null
-		while (favicons.isNotEmpty()) {
-			currentCoroutineContext().ensureActive()
-			val icon = favicons.find(sizePx) ?: break
-			try {
-				val result = imageLoader.fetch(icon.url, options)
-				if (result != null) {
-					return if (options.diskCachePolicy.writeEnabled) {
-						writeToCache(cacheKey, result)
+		try {
+			var favicons = repository.getFavicons()
+			while (favicons.isNotEmpty()) {
+				currentCoroutineContext().ensureActive()
+				val icon = favicons.find(sizePx) ?: break
+				try {
+					val result = imageLoader.fetch(icon.url, options)
+					if (result != null) {
+						return if (options.diskCachePolicy.writeEnabled) {
+							writeToCache(cacheKey, result)
+						} else {
+							result
+						}
 					} else {
-						result
+						favicons -= icon
 					}
-				} else {
+				} catch (e: CloudFlareProtectedException) {
+					throw e
+				} catch (e: Exception) {
+					lastError = e
 					favicons -= icon
 				}
-			} catch (e: CloudFlareProtectedException) {
-				throw e
-			} catch (e: Exception) {
-				lastError = e
-				favicons -= icon
 			}
+		} catch (e: CloudFlareProtectedException) {
+			throw e
+		} catch (e: Exception) {
+			lastError = e
 		}
 
 		val domain = runCatching { repository.domain }.getOrNull()
