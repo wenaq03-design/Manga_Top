@@ -44,10 +44,10 @@
 		<item name="actionModeWebSearchDrawable">@drawable/abc_ic_search_api_material</item>
 		<item name="expandCollapseIndicator">@drawable/m3_split_button_chevron_avd</item>
 
-		<!-- Base attributes -->
+		<!-- Edge-to-Edge Clean System Bars -->
 		<item name="android:windowLightStatusBar">@bool/light_status_bar</item>
 		<item name="android:statusBarColor">@android:color/transparent</item>
-		<item name="android:navigationBarColor">@color/dim</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
 		<item name="android:navigationBarDividerColor" tools:targetApi="o_mr1">@null</item>
 		<item name="android:enforceNavigationBarContrast" tools:targetApi="Q">false</item>
 		<item name="android:enforceStatusBarContrast" tools:targetApi="Q">false</item>
@@ -65,7 +65,6 @@
 		<item name="linearProgressIndicatorStyle">@style/Widget.Kotatsu.LinearProgressIndicator</item>
 		<item name="bottomSheetDragHandleStyle">@style/Widget.Kotatsu.BottomSheet.DragHandle</item>
 		<item name="preferenceTheme">@style/PreferenceThemeOverlay.Kotatsu</item>
-		<!-- Fix crash in A15 -->
 		<item name="actionButtonStyle">@style/Widget.AppCompat.ActionButton</item>
 
 		<!-- Custom views -->
@@ -92,26 +91,18 @@
 
 		<item name="appBarLayoutStyle">@style/Widget.Material3Expressive.AppBarLayout</item>
 		<item name="collapsingToolbarLayoutStyle">@style/Widget.Material3Expressive.CollapsingToolbar</item>
-		<item name="collapsingToolbarLayoutMediumStyle">@style/Widget.Material3Expressive.CollapsingToolbar.Medium
-		</item>
+		<item name="collapsingToolbarLayoutMediumStyle">@style/Widget.Material3Expressive.CollapsingToolbar.Medium</item>
 		<item name="collapsingToolbarLayoutLargeStyle">@style/Widget.Material3Expressive.CollapsingToolbar.Large</item>
 
 		<item name="materialSearchBarStyle">@style/Widget.Material3Expressive.SearchBar</item>
 
 		<item name="floatingActionButtonStyle">@style/Widget.Material3Expressive.FloatingActionButton</item>
-		<item name="floatingActionButtonMediumStyle">@style/Widget.Material3Expressive.FloatingActionButton.Medium
-		</item>
+		<item name="floatingActionButtonMediumStyle">@style/Widget.Material3Expressive.FloatingActionButton.Medium</item>
 		<item name="floatingActionButtonLargeStyle">@style/Widget.Material3Expressive.FloatingActionButton.Large</item>
 
-		<item name="extendedFloatingActionButtonSmallStyle">
-			@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Small
-		</item>
-		<item name="extendedFloatingActionButtonMediumStyle">
-			@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Medium
-		</item>
-		<item name="extendedFloatingActionButtonLargeStyle">
-			@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Large
-		</item>
+		<item name="extendedFloatingActionButtonSmallStyle">@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Small</item>
+		<item name="extendedFloatingActionButtonMediumStyle">@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Medium</item>
+		<item name="extendedFloatingActionButtonLargeStyle">@style/Widget.Material3Expressive.ExtendedFloatingActionButton.Large</item>
 
 		<item name="materialButtonStyle">@style/Widget.Material3Expressive.Button</item>
 		<item name="materialButtonTonalStyle">@style/Widget.Material3Expressive.Button.TonalButton</item>
@@ -147,11 +138,22 @@
 		<item name="dynamicColorThemeOverlay">@style/ThemeOverlay.Material3Expressive.DynamicColors.DayNight</item>
 	</style>
 
-	<!-- Changes only for night -->
-	<style name="ThemeOverlay.Kotatsu.Amoled" parent="" />
+	<!-- Pure Minimalist OLED Dark Overlay -->
+	<style name="ThemeOverlay.Kotatsu.Amoled" parent="">
+		<item name="android:colorBackground">@color/background_amoled</item>
+		<item name="colorSurface">@color/background_amoled</item>
+		<item name="colorSurfaceContainerLowest">@color/background_amoled</item>
+		<item name="colorSurfaceContainerLow">@color/surface_amoled</item>
+		<item name="colorSurfaceContainer">@color/grey</item>
+		<item name="colorSurfaceContainerHigh">#242428</item>
+		<item name="colorSurfaceContainerHighest">#2C2C32</item>
+		<item name="colorPrimary">#FF6B00</item>
+		<item name="colorOnPrimary">#FFFFFF</item>
+		<item name="colorPrimaryContainer">#3A1E08</item>
+		<item name="colorOnPrimaryContainer">#FFDCC2</item>
+	</style>
 
 	<!-- App Widgets -->
-
 	<style name="Theme.Kotatsu.AppWidgetContainer" parent="@style/Theme.MaterialComponents.Light">
 		<item name="android:colorBackground">@color/kotatsu_background</item>
 		<item name="android:panelColorBackground">@color/kotatsu_primaryContainer</item>
